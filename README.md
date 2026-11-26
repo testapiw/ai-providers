@@ -7,7 +7,7 @@ A unified JavaScript SDK for interacting with multiple AI provider APIs (OpenAI,
 
 **Published on npm**: [@testapiw/ai-providers](https://www.npmjs.com/package/@testapiw/ai-providers)
 
-**Changelog**: [CHANGELOG.md](./CHANGELOG.md) — current release is `3.0.1` (documentation-only; the breaking provider API changes from `3.0.0` are described below).
+**Changelog**: [CHANGELOG.md](./CHANGELOG.md) — current release is `3.1.0` (adds a normalized `stopReason` and `truncated` flag; the breaking provider API changes from `3.0.0` are described below).
 
 ## Installation
 
@@ -380,21 +380,45 @@ The `generate()` method returns a standardized response:
         output: 0.0005,
         total: 0.0006              // USD
     },
-    finishReason: "completed",     // Provider-specific stop reason
+    finishReason: "completed",     // Raw provider-specific stop reason
+    stopReason: "end",             // Normalized: end | length | refusal | content_filter | tool | paused | cancelled | error | unknown
+    truncated: false,              // true when the answer was cut by the token limit (stopReason === "length")
     duration: 1234,                // Milliseconds
     model: "gemini-3.6-flash",
     provider: "google"
 }
 ```
 
-`finishReason` is passed through from the provider:
+### Stop reason
 
-| Provider | Value |
-|----------|-------|
-| OpenAI | `completed` / `incomplete` / reason from `incomplete_details` |
-| Anthropic | `end_turn`, `max_tokens`, `tool_use`, ... |
-| Google | `completed`, `incomplete`, `requires_action`, `cancelled`, `failed` |
-| DeepSeek | `stop`, `length`, `content_filter`, ... |
+`finishReason` is the raw value from the provider; `stopReason` is the same
+information normalized across providers, and `truncated` is a shortcut for
+`stopReason === "length"` — use it to detect a cut-off answer and request a
+continuation, without knowing each provider's vocabulary.
+
+| `stopReason` | Anthropic | OpenAI (Responses) | Google (Interactions) | DeepSeek |
+|---|---|---|---|---|
+| `end` | `end_turn`, `stop_sequence` | `completed` | `completed` | `stop` |
+| `length` | `max_tokens`, `model_context_window_exceeded` | `max_output_tokens`, `incomplete` | `incomplete` | `length` |
+| `refusal` | `refusal` | — | — | — |
+| `content_filter` | — | `content_filter` | — | `content_filter` |
+| `tool` | `tool_use` | — | `requires_action` | `tool_calls` |
+| `paused` | `pause_turn` | — | — | — |
+| `cancelled` | — | `cancelled` | `cancelled` | — |
+| `error` | — | `failed` | `failed` | `insufficient_system_resource` |
+| `unknown` | anything else or missing (inspect `finishReason`) | | | |
+
+```javascript
+import AIClient, { normalizeStopReason, STOP_REASONS } from "@testapiw/ai-providers";
+
+const res = await ai.generate({ model: "claude-sonnet-5-5", prompt });
+if (res.truncated) {
+    // ask the model to continue from where it stopped
+}
+if (res.stopReason === "refusal") {
+    // handle a declined request
+}
+```
 
 ## Error Handling
 

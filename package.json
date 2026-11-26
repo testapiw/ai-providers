@@ -1,6 +1,6 @@
 {
   "name": "@testapiw/ai-providers",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "A unified JavaScript SDK for interacting with multiple AI provider APIs (OpenAI, Anthropic, Google, DeepSeek)",
   "type": "module",
   "main": "src/index.js",
@@ -19,6 +19,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "test:unit": "node --test tests/unit/*.test.js",
     "test:deepseek": "node tests/providers/deepseek.test.js",
     "test:google": "node tests/providers/google.test.js",
     "test:anthropic": "node tests/providers/anthropic.test.js",

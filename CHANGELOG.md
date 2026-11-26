@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-11-26
+
+Normalized stop reason across providers. Additive: no breaking changes, the raw
+`finishReason` is still returned unchanged.
+
+### Added
+
+- `stopReason` on every response — one vocabulary for all providers:
+  `end`, `length`, `refusal`, `content_filter`, `tool`, `paused`, `cancelled`,
+  `error`, `unknown`. Previously consumers had to know that a cut-off answer is
+  `max_tokens` on Anthropic, `length` on DeepSeek, `max_output_tokens` on OpenAI
+  and `incomplete` on Google.
+- `truncated` boolean (`stopReason === "length"`) to detect an answer cut by the
+  token limit and request a continuation.
+- `normalizeStopReason(provider, raw)` and `STOP_REASONS` exported from the
+  package entry point.
+- Offline unit tests for stop-reason mapping of all four providers
+  (`npm run test:unit`, no network or API keys required).
+
+### Fixed
+
+- `config/models.json`: cache-read pricing for Claude Opus 5.5
+  (`$0.40` → `$0.20` per 1M) and Claude Sonnet 5.5 (`$0.20` → `$0.10` per 1M).
+
 ## [3.0.1] - 2026-10-27
 
 Documentation-only release: no runtime, API or behavioural changes.

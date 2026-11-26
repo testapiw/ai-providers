@@ -100,7 +100,7 @@
       "pricing": {
         "input_per_1m": 2.00,
         "output_per_1m": 10.00,
-        "cached_input_per_1m": 0.20,
+        "cached_input_per_1m": 0.10,
         "cache_write_per_1m": 2.50
       }
     },
@@ -120,7 +120,7 @@
       "pricing": {
         "input_per_1m": 4.00,
         "output_per_1m": 20.00,
-        "cached_input_per_1m": 0.40,
+        "cached_input_per_1m": 0.20,
         "cache_write_per_1m": 5.00
       }
     },

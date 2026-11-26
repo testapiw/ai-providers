@@ -112,6 +112,14 @@ export default class AIClient extends EventEmitter {
 
                     result.finishReason,
 
+                stopReason:
+
+                    result.stopReason,
+
+                truncated:
+
+                    result.truncated,
+
                 raw: result.raw
 
             });

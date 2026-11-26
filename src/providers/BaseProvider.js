@@ -1,4 +1,5 @@
 import HttpClient from "../core/HttpClient.js";
+import { normalizeStopReason } from "../utils/stopReason.js";
 
 export default class BaseProvider {
 
@@ -72,6 +73,15 @@ export default class BaseProvider {
 
     }) {
 
+        // єдина причина завершення для всіх провайдерів; сире значення — у finishReason
+        const { stopReason, truncated } = normalizeStopReason(
+
+            this.constructor.provider,
+
+            finishReason
+
+        );
+
         return {
             
             status,
@@ -107,6 +117,10 @@ export default class BaseProvider {
             },
 
             finishReason,
+
+            stopReason,
+
+            truncated,
 
             retries,
 
