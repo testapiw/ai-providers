@@ -25,14 +25,6 @@ export default class GoogleProvider extends BaseProvider {
 
     };
 
-    get apiKey() {
-
-        return this.model.apiTier === "free"
-            ? process.env.GEMINI_API_KEY_FREE
-            : process.env.GEMINI_API_KEY_PAID;
-
-    }
-
     get baseUrl() {
 
         return "https://generativelanguage.googleapis.com";

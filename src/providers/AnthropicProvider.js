@@ -4,10 +4,6 @@ export default class AnthropicProvider extends BaseProvider {
 
     static provider = "anthropic";
 
-    get apiKey() {
-        return process.env.ANTHROPIC_API_KEY;
-    }
-
     get baseUrl() {
 
         return "https://api.anthropic.com";

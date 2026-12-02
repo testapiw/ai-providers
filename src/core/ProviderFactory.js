@@ -17,7 +17,8 @@ const providers = {
 
 export default class ProviderFactory {
 
-    static create(model, config) {
+    /** Клас провайдера моделі або Error, якщо провайдер невідомий */
+    static providerFor(model) {
 
         const Provider = providers[model.provider];
 
@@ -29,11 +30,27 @@ export default class ProviderFactory {
 
         }
 
+        return Provider;
+
+    }
+
+    /**
+     * @param {object} model
+     * @param {object} config        http-налаштування
+     * @param {{apiKey?: string}} [options]  ключ, визначений шаром Credentials;
+     *        без нього — ключ із process.env (як до 3.2.0)
+     */
+    static create(model, config, options = {}) {
+
+        const Provider = ProviderFactory.providerFor(model);
+
         return new Provider(
 
             model,
 
-            config
+            config,
+
+            options
 
         );
 

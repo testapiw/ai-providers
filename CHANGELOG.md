@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-02
+
+API keys as a configuration layer. Additive: without the new options the client reads
+keys from the same environment variables as before.
+
+### Added
+
+- `credentials` option of `AIClient` — the source of API keys: an object
+  (`{ anthropic: "…", google: { free, paid } }`) or a resolver
+  `({ provider, model, tier }) => key | Promise<key>` for secret stores. The resolver is
+  called lazily per request; the client does not keep resolved keys.
+- `envFallback` option (`true` by default): whether `process.env` may be used when the
+  source returned no key; also accepts a predicate `({ provider, model }) => boolean`.
+- `client.withCredentials(credentials, { envFallback = false })` — a client with its own
+  key source (e.g. per user) that shares models, http settings and already installed
+  plugins with the parent. Server keys from `process.env` are **off by default** here.
+- `Credentials` class exported from the package entry point.
+- Offline unit tests for key resolution, env fallback, `withCredentials` and key
+  redaction (`npm run test:unit`).
+
+### Changed
+
+- A missing API key now fails fast with `AIError` `code: "missing_api_key"` (`status: 0`)
+  before any network request. Previously the request was sent with an empty/`undefined`
+  key and failed with the provider's `401`.
+- Keys are no longer read by each provider from `process.env` directly: the single
+  env mapping lives in `core/Credentials.js`, and the key is passed to the provider
+  instance (private field). Environment variable names are unchanged.
+
+### Security
+
+- Keys never appear in `generate()` requests, `client.config`, event contexts
+  (`request:*`), telemetry, `JSON.stringify` or `util.inspect` output of the client,
+  `Credentials` or provider instances.
+
 ## [3.1.0] - 2026-11-26
 
 Normalized stop reason across providers. Additive: no breaking changes, the raw

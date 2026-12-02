@@ -4,12 +4,6 @@ export default class OpenAIProvider extends BaseProvider {
 
     static provider = "openai";
 
-    get apiKey() {
-
-        return process.env.OPENAI_API_KEY;
-
-    }
-
     get baseUrl() {
 
         return "https://api.openai.com/v1";

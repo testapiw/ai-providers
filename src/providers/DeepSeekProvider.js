@@ -4,10 +4,6 @@ export default class DeepSeekProvider extends BaseProvider {
 
     static provider = "deepseek";
 
-    get apiKey() {
-        return process.env.DEEPSEEK_API_KEY;
-    }
-
     get baseUrl() {
 
         // офіційний base_url без суфікса /v1

@@ -1,16 +1,56 @@
 import EventEmitter from "./EventEmitter.js";
 import ProviderFactory from "./ProviderFactory.js";
 import Plugin from "./Plugin.js";
+import Credentials from "./Credentials.js";
 
 export default class AIClient extends EventEmitter {
 
+    #credentials;
+
+    /**
+     * @param {object} config
+     * @param {object} config.models          каталог моделей
+     * @param {object} [config.http]          timeout / retries / retryDelay
+     * @param {object|Function|Credentials} [config.credentials]
+     *        джерело ключів API (див. Credentials); за замовчуванням — process.env
+     * @param {boolean|Function} [config.envFallback=true]
+     *        чи брати ключ із process.env, якщо джерело його не дало
+     */
     constructor(config) {
 
         super();
 
-        this.config = config;
+        // ключі не зберігаються в публічному this.config
+        const { credentials, envFallback = true, ...rest } = config;
+
+        this.config = rest;
 
         this._models = config.models.models ?? config.models;
+
+        this.#credentials = Credentials.from(credentials, { envFallback });
+
+    }
+
+    /**
+     * Клієнт з іншим джерелом ключів (наприклад, ключі конкретного користувача).
+     * Каталог моделей, http-налаштування й уже встановлені плагіни спільні з батьківським.
+     * За замовчуванням ключі сервера з process.env НЕ використовуються — щоб відсутній
+     * ключ користувача не підмінявся непомітно ключем сервера.
+     */
+    withCredentials(credentials, { envFallback = false } = {}) {
+
+        const child = new AIClient({
+            ...this.config,
+            models: this._models,
+            credentials,
+            envFallback
+        });
+
+        for (const [event, listeners] of this.events) {
+            child.events.set(event, [...listeners]);
+        }
+
+        return child;
 
     }
 
@@ -34,13 +74,8 @@ export default class AIClient extends EventEmitter {
 
         }
 
-        const provider = ProviderFactory.create(
-
-            model,
-
-            this.config.http
-
-        );
+        // перевірка провайдера — як і раніше, до подій request:*
+        ProviderFactory.providerFor(model);
 
         const payload = {
 
@@ -79,6 +114,27 @@ export default class AIClient extends EventEmitter {
         );
 
         try {
+
+            // ключ визначається тут, а не в запиті: request/context його не містять
+            const apiKey = await this.#credentials.resolve({
+
+                provider: model.provider,
+
+                modelId: request.model,
+
+                model
+
+            });
+
+            const provider = ProviderFactory.create(
+
+                model,
+
+                this.config.http,
+
+                { apiKey }
+
+            );
 
             const result = await provider.generate(
 

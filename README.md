@@ -7,7 +7,7 @@ A unified JavaScript SDK for interacting with multiple AI provider APIs (OpenAI,
 
 **Published on npm**: [@testapiw/ai-providers](https://www.npmjs.com/package/@testapiw/ai-providers)
 
-**Changelog**: [CHANGELOG.md](./CHANGELOG.md) — current release is `3.1.0` (adds a normalized `stopReason` and `truncated` flag; the breaking provider API changes from `3.0.0` are described below).
+**Changelog**: [CHANGELOG.md](./CHANGELOG.md) — current release is `3.2.0` (adds the `Credentials` layer — API keys configured on the client, per-user clients via `withCredentials()`; `3.1.0` added a normalized `stopReason`; the breaking provider API changes from `3.0.0` are described below).
 
 ## Installation
 
@@ -112,6 +112,7 @@ ai-providers/
 │   │   ├── Plugin.js           # Base plugin class
 │   │   ├── HttpClient.js       # HTTP wrapper with retry support
 │   │   ├── ProviderFactory.js  # Provider instantiation
+│   │   ├── Credentials.js      # API key configuration layer
 │   │   └── Retry.js            # Retry logic implementation
 │   ├── plugins/
 │   │   ├── BillingPlugin/
@@ -239,6 +240,50 @@ ai.plugins(
 **Available Plugins:**
 - `BillingPlugin`: Tracks API costs and usage
 - `TelemetryPlugin`: Provides logging and metrics collection
+
+### API Keys (`Credentials`)
+
+API keys are part of the **client configuration**, never of a request: `generate()` does not
+accept a key, so it cannot leak through request objects, event contexts or telemetry. By default
+keys come from the environment variables above — existing code keeps working unchanged.
+
+```javascript
+import AIClient, { Credentials } from "@testapiw/ai-providers";
+
+// 1. Static keys (take precedence over process.env)
+const ai = new AIClient({
+    models,
+    credentials: {
+        anthropic: "sk-ant-…",
+        google: { free: "AIza…", paid: "AIza…" }   // or one string for both tiers
+    }
+});
+
+// 2. Resolver — e.g. a secret store; called lazily on every request, may be async
+const ai2 = new AIClient({
+    models,
+    credentials: async ({ provider, model, tier }) => vault.get(provider),
+    envFallback: false          // never fall back to process.env
+});
+
+// 3. Per-user client: shares models, http settings and installed plugins with the parent.
+//    process.env keys are NOT used by default, so a missing user key is never silently
+//    replaced by the server's key.
+const userAi = ai.withCredentials(({ provider }) => store.decryptKey(userId, provider), {
+    // allow the server key only for one model (e.g. a free tier)
+    envFallback: ({ provider, model }) => model === "deepseek-flash"
+});
+```
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `credentials` | object \| function \| `Credentials` \| `null` | `null` | key source; a function receives `{ provider, model, tier }` (`tier` is `"free"`/`"paid"` for Google, otherwise `undefined`) |
+| `envFallback` | boolean \| `({ provider, model }) => boolean` | `true` (`false` in `withCredentials`) | use `process.env` when the source returned no key |
+
+If no key is found, `generate()` throws `AIError` with `code: "missing_api_key"` **before** any
+network request (and emits `request:error` / `request:finish` as for other failures).
+Keys are held in private fields: `client.config`, event contexts, `JSON.stringify` and
+`console.log` of the client, its `Credentials` and providers never contain them.
 
 ## Features
 
@@ -440,7 +485,7 @@ try {
 }
 ```
 
-All provider failures are thrown as `AIError` with `status` (`0` for network errors), `code`, `provider`, `model`, `duration`, `retryable`, `requestId` and `raw` fields.
+All provider failures are thrown as `AIError` with `status` (`0` for network errors), `code`, `provider`, `model`, `duration`, `retryable`, `requestId` and `raw` fields. A missing API key is `AIError` with `code: "missing_api_key"` and `status: 0` (no request is sent).
 
 ## Testing
 

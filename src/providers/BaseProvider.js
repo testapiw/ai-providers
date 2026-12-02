@@ -1,18 +1,32 @@
 import HttpClient from "../core/HttpClient.js";
 import { normalizeStopReason } from "../utils/stopReason.js";
+import { envApiKey } from "../core/Credentials.js";
 
 export default class BaseProvider {
 
-    constructor(model, http) {
+    // приватне поле: ключ не видно в JSON.stringify / console.log екземпляра
+    #apiKey;
+
+    /**
+     * @param {object} model
+     * @param {object} http
+     * @param {{apiKey?: string}} [options]  ключ від шару Credentials (AIClient);
+     *        без нього — ключ провайдера з process.env
+     */
+    constructor(model, http, { apiKey } = {}) {
 
         this.model = model;
 
         this.http = new HttpClient(http);
 
+        this.#apiKey = apiKey;
+
     }
 
     get apiKey() {
-        throw new Error("apiKey not implemented");
+
+        return this.#apiKey ?? envApiKey(this.constructor.provider, this.model);
+
     }
 
     get baseUrl() {
